@@ -1,11 +1,13 @@
 name: Publish engine source tag
 on:
   push:
-    tags: ['engine-v2.1.0']
+    branches: [main]
+    paths: ['.github/workflows/engine-source.yml']
+  workflow_dispatch:
 permissions: {}
 jobs:
   source-only:
-    if: github.repository == 'edrizzle-spec/SuiXie' && github.ref == 'refs/tags/engine-v2.1.0'
+    if: github.repository == 'edrizzle-spec/SuiXie' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
@@ -15,6 +17,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -eu
+          repo='edrizzle-spec/SuiXie'
+          target=$(gh api "repos/$repo/commits/engine-v2.1.0" --jq .sha)
+          test "$target" = 'c44af0c46f973b0ff1d06a63ca63a79ac013e82c'
+          if gh release view engine-v2.1.0 --repo "$repo" >/dev/null 2>&1; then exit 0; fi
           gh release create engine-v2.1.0 --repo edrizzle-spec/SuiXie --verify-tag --prerelease --latest=false \
             --title '随写引擎源码 2.1.0' \
             --notes '仅提供 DSH-Go 相关引擎组件及适配接口源码，不含 Android 安装包。基于 ccch1mneyyy 的 https://github.com/ccch1mneyyy/dsh-Go ，上游提交 605d8742fd3441e8242e39ae1f65b8e4abe0f572。许可及变更详见仓库 README、LICENSE 与 CHANGES.md。'

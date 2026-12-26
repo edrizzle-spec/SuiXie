@@ -1,4 +1,3 @@
-// SuiXie engine integration, modified 2026-12-26. SPDX-License-Identifier: AGPL-3.0-only
 package io.github.ccch1mneyyy.dsh_app.runtime
 
 import io.github.ccch1mneyyy.dsh_app.i18n.AppStrings
@@ -299,7 +298,7 @@ class DshService : Service() {
         private const val INSTALL_CHANNEL = "dsh-runtime-ready"
 
         private fun openApp(context: Context, id: Int): PendingIntent = PendingIntent.getActivity(
-            context, id, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
+            context, id, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
@@ -315,7 +314,7 @@ class DshService : Service() {
                 InstallAlert.FAILED -> R.string.install_failed_title to R.string.install_failed_text
             }
             val notification = Notification.Builder(context, INSTALL_CHANNEL)
-                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setSmallIcon(R.drawable.ic_stat_dsh)
                 .setContentTitle(PhoneNotificationMarker.label(AppStrings.get(context, title)))
                 .setContentText(AppStrings.get(context, text))
                 .setContentIntent(openApp(context, INSTALL_ALERT_ID))
@@ -334,11 +333,11 @@ class DshService : Service() {
             if (MainActivity.inForeground || !nm.areNotificationsEnabled()) return
             nm.createNotificationChannel(NotificationChannel(ALERT_CHANNEL, AppStrings.get(context, R.string.service_stopped_channel), NotificationManager.IMPORTANCE_DEFAULT))
             val open = PendingIntent.getActivity(
-                context, ALERT_ID, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
+                context, ALERT_ID, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
             val notification = Notification.Builder(context, ALERT_CHANNEL)
-                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setSmallIcon(R.drawable.ic_stat_dsh)
                 .setContentTitle(PhoneNotificationMarker.label(AppStrings.get(context, R.string.service_stopped_title)))
                 .setContentIntent(open)
                 .setAutoCancel(true)
@@ -349,8 +348,8 @@ class DshService : Service() {
         /** Unpacking the runtime: progress, no 停止 (an interrupted unpack only starts over). */
         private fun buildInstallNotification(context: Context, upgrade: Boolean, percent: Int): Notification =
             Notification.Builder(context, CHANNEL_ID)
-                .setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle(PhoneNotificationMarker.label(AppStrings.get(context, R.string.service_title)))
+                .setSmallIcon(R.drawable.ic_stat_dsh)
+                .setContentTitle(PhoneNotificationMarker.label(AppStrings.APP_NAME))
                 .setContentText(if (upgrade) AppStrings.get(context, R.string.service_updating) else AppStrings.get(context, R.string.service_preparing))
                 .setProgress(100, percent.coerceAtLeast(0), percent < 0)
                 .setContentIntent(openApp(context, NOTIFICATION_ID))
@@ -424,7 +423,7 @@ class DshService : Service() {
                 else -> AppStrings.get(context, R.string.service_title)
             }
             val open = PendingIntent.getActivity(
-                context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
+                context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
             val stop = PendingIntent.getService(
@@ -453,9 +452,9 @@ class DshService : Service() {
             if (voice != null && progress != null) builder.setProgress(100, progress.coerceAtLeast(0), progress < 0)
             if (voice != null) builder.setOnlyAlertOnce(true)
             return builder
-                .setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle(PhoneNotificationMarker.label(text))
-                .setContentText(phoneLine ?: voice)
+                .setSmallIcon(R.drawable.ic_stat_dsh)
+                .setContentTitle(PhoneNotificationMarker.label(AppStrings.APP_NAME))
+                .setContentText(phoneLine ?: voice ?: text)
                 .setOngoing(true)
                 .setContentIntent(open)
                 .addAction(Notification.Action.Builder(null, PhoneNotificationMarker.label(AppStrings.get(context, R.string.service_stop)), stop).build())

@@ -1,4 +1,3 @@
-// SuiXie engine integration, modified 2026-12-26. SPDX-License-Identifier: AGPL-3.0-only
 package io.github.ccch1mneyyy.dsh_app.runtime
 
 import io.github.ccch1mneyyy.dsh_app.i18n.AppStrings
@@ -732,8 +731,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 val storage = pendingPhoneStorage && PhoneStorage.isGranted(app) && PhoneStorage.binds().isNotEmpty()
                 PhoneStorage.syncShortcut(installer.rootfs, storage)
                 // Phone control: bridge up and guest files written before DSH starts; off in safe mode.
-                val phone = false // The notebook has its own MCP endpoint, never Android screen control.
-                val notesOverlay = NotebookHost.prepare(app, installer.rootfs, gen, safe) { log(it, "system") }
+                val phone = PhoneControl.get(app).prepareLaunch(installer.rootfs, safe) { log(it, "system") }
                 val searchOverlay = !safe && SessionSearchGuest.writeFiles(installer.rootfs)
                 if (!safe && !searchOverlay) {
                     log("[dsh-app] message search overlay not written; searching matches titles only", "system")
@@ -808,14 +806,14 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                     }
                 } ?: run {
                     launchStore?.close()
-                    NotebookHost.stop(gen)
+                    PhoneControl.peek()?.onEngineStopped()
                     return@execute
                 }
                 timeline.spawned()
                 val direct = directEngine()
                 val tawc = tawcEngine()
                 p.start(env, if (storage) PhoneStorage.binds() else emptyList(), safe, phone, direct.requested, direct.failed, searchOverlay, authOverlay, speechOverlay,
-                    tawcEngine = tawc.saved == true, tawcFailed = tawc.failed, notesOverlay = notesOverlay) { actualDirect ->
+                    tawcEngine = tawc.saved == true, tawcFailed = tawc.failed) { actualDirect ->
                     // SafeMode.prepare writes its own briefing; leave the original home untouched.
                     if (!safe) GuestSetup.writeAgentsMd(
                         installer.rootfs, storage, phone && PhoneControl.switchedOn(app), pendingVisualReplies, actualDirect,
@@ -832,7 +830,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 synchronized(this) {
                     if (gen != runGen) return@execute
                     process = null
-                    NotebookHost.stop(gen)
+                    PhoneControl.peek()?.onEngineStopped()
                     val failedProcess = launched
                     if (failedProcess != null &&
                         SafePolicy.tawcStartExceptionFailed(e, failedProcess.tawc, failedProcess.tawcLaunchAttempted) &&
@@ -872,7 +870,6 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         LaunchStart.cancelPending()
         serviceRecovery.clear()
         stopGen = runGen
-        NotebookHost.retire(runGen)
         val p = process
         if (p == null) {
             if (phase == Phase.STARTING) {
@@ -934,7 +931,6 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         if (safShare.state.runtimeBlocked) return onDone(RootMaintenanceActiveException())
         serviceRecovery.clear()
         stopGen = runGen
-        NotebookHost.retire(runGen)
         resetting = true
         setPhase(Phase.STOPPING)
         worker.execute {
@@ -1335,7 +1331,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         log("[dsh-app] DSH is listening at $baseUrl${if (runSafe) " (safe mode)" else ""}", "system")
         timeline.ready()?.let { log(it, "system") }
         setPhase(Phase.RUNNING)
-        NotebookHost.ready(runGen)
+        PhoneControl.get(app).onEngineReady()
         val gen = runGen
         main.postDelayed({
             synchronized(this) {
@@ -1350,7 +1346,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             if (source.startupError != null) source.launchDiagnostics.failed("startFailed")
             else if (!expected && stopGen < runGen) source.launchDiagnostics.failed("exit:$code")
             process = null
-            NotebookHost.stop(runGen)
+            PhoneControl.peek()?.onEngineStopped()
             baseUrl = null
             token = null
             healthyAt = null

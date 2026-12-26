@@ -1,4 +1,3 @@
-// SuiXie engine integration, modified 2026-12-26. SPDX-License-Identifier: AGPL-3.0-only
 package io.github.ccch1mneyyy.dsh_app.runtime
 
 import io.github.ccch1mneyyy.dsh_app.files.GuestFiles
@@ -94,7 +93,7 @@ internal class ManagedSkillRequest private constructor(
         const val MAX_FILES = 64
         const val MAX_FILE_BYTES = 512 * 1024
         const val MAX_BYTES = 1024 * 1024
-        private val names = setOf("dsh-go-ui", "dsh-go-plugin", "dsh-go-guide", "dsh-go-support", "companion-adapt", "pet-theme", "dsh-go-visual", "suixie-notes", "suixie-guide", "suixie-layout", "suixie-study", "suixie-document", "suixie-exam", "suixie-solve", "suixie-circuit", "suixie-memory")
+        private val names = setOf("dsh-go-ui", "dsh-go-plugin", "dsh-go-guide", "dsh-go-support", "companion-adapt", "pet-theme", "dsh-go-visual")
         private val path = Regex("^[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*$")
 
         /** Cheap bounded checks on the main thread; UTF-8 encoding happens on the runtime worker. */
@@ -183,8 +182,6 @@ internal object ManagedSkillInstaller {
             if (existed && readText(root, skill, ManagedSkillRequest.MAX_FILE_BYTES)?.let(::managed) != true) {
                 return ManagedSkillOutcome("userOwned")
             }
-            // A customized alpha.4 external bridge is not ours to overwrite.
-            if (request.name == "suixie-notes" && File(dir, "suixie.mjs").exists()) return ManagedSkillOutcome("userOwned")
             var changed = false
             val order = bytes.keys.filter { it != "SKILL.md" } + "SKILL.md"
             for (path in order) {

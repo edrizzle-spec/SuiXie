@@ -1,2 +1,0 @@
-# Preserve exact upstream bytes, including patch files and vendor digests.
-* -text
